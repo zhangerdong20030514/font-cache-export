@@ -99,9 +99,24 @@ def verify_tables(stream, tables):
             raise InvalidFont("字体表校验失败。")
 
 
-def check_destination(directory):
+def application_folders():
+    if sys.platform == "darwin":
+        support = Path.home() / "Library" / "Application Support"
+        return [support / name for name in ("hellofont", "HelloFont", "字由")]
     if os.environ.get("APPDATA"):
-        cache = Path(os.environ["APPDATA"], "hellofont", "f", "zy").resolve()
+        return [Path(os.environ["APPDATA"], "hellofont")]
+    return []
+
+
+def default_source():
+    roots = application_folders()
+    candidates = [root / "f" / "zy" for root in roots] + roots
+    return next((p for p in candidates if p.is_dir()), None)
+
+
+def check_destination(directory):
+    for root in application_folders():
+        cache = (root / "f" / "zy").resolve()
         if directory.resolve().is_relative_to(cache):
             raise ValueError("请选择字由缓存目录以外的输出位置。")
 
@@ -131,12 +146,27 @@ def file_digest(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def move_exclusive(staged, output):
+    if os.name == "nt":
+        return os.rename(staged, output)  # Windows refuses to overwrite an existing file.
+    if sys.platform == "darwin":
+        import ctypes
+        import errno
+        # Darwin's exclusive rename also works on volumes without hard links.
+        rename = ctypes.CDLL(None, use_errno=True).renamex_np
+        rename.argtypes = (ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint)
+        rename.restype = ctypes.c_int
+        if rename(os.fsencode(staged), os.fsencode(output), 0x00000004) == 0:
+            return
+        code = ctypes.get_errno()
+        if code not in (errno.ENOTSUP, errno.ENOSYS, errno.EINVAL):
+            raise OSError(code, os.strerror(code), str(output))
+    os.link(staged, output)
+
+
 def publish(staged, output, digest):
     try:
-        if os.name == "nt":
-            os.rename(staged, output)  # On Windows rename never replaces an existing file.
-        else:
-            os.link(staged, output)
+        move_exclusive(staged, output)
         return True
     except FileExistsError:
         if regular_entry(output) and output.is_file() and file_digest(output) == digest:
@@ -162,6 +192,8 @@ def safe_name(name):
     stem = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "_", unicodedata.normalize("NFC", name))
     # Count UTF-16 units, including supplementary characters, and leave room for a hash.
     stem = stem.encode("utf-16-le")[:220].decode("utf-16-le", errors="ignore").strip(" .")
+    if sys.platform == "darwin":
+        stem = stem.encode("utf-8")[:172].decode("utf-8", errors="ignore").rstrip(" .")
     device = stem.partition(".")[0].rstrip(" ").upper()
     if re.fullmatch(r"CON|PRN|AUX|NUL|CLOCK\$|CONIN\$|CONOUT\$|(?:COM|LPT)[0-9¹²³]", device):
         stem = "_" + stem
@@ -206,7 +238,7 @@ def export_named(source, output_dir, digest_cache):
 def regular_entry(path):
     info = path.lstat()
     return not (stat.S_ISLNK(info.st_mode) or
-                getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT)
+                getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0))
 
 
 def iter_fonts(root, on_error=None, cancelled=None):
@@ -261,10 +293,9 @@ def main():
     args = parser.parse_args()
     source = args.source
     if source is None:
-        appdata = os.environ.get("APPDATA")
-        if not appdata:
-            parser.error("当前环境没有 APPDATA，请指定 --source。")
-        source = Path(appdata, "hellofont", "f", "zy")
+        source = default_source()
+        if source is None:
+            parser.error("未在常用位置找到字由数据目录，请用 --source 指定实际目录。")
     try:
         if not regular_entry(source):
             raise ValueError("请直接指定实际目录或文件。")

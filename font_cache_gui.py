@@ -1,7 +1,9 @@
-"""Windows desktop interface for the local TrueType cache exporter."""
+"""Windows and macOS desktop interface for the local TrueType cache exporter."""
 import os
 from pathlib import Path
 from queue import Empty, Queue
+import subprocess
+import sys
 import threading
 import time
 import tkinter as tk
@@ -11,13 +13,7 @@ import font_cache_export as core
 
 
 def default_source():
-    base = os.environ.get("APPDATA")
-    if base:
-        app = Path(base, "hellofont")
-        for folder in (app / "f" / "zy", app):
-            if folder.is_dir():
-                return folder
-    return None
+    return core.default_source()
 
 
 def scan_worker(source, cancel, events):
@@ -72,8 +68,8 @@ class FontExporter:
         root.geometry(f"{width}x{height}")
         root.minsize(min(width, round(650 * scale)), min(height, round(380 * scale)))
         self.source = default_source()
-        appdata = os.environ.get("APPDATA")
-        self.known_cache = Path(appdata, "hellofont", "f", "zy") if appdata else None
+        self.known_cache = next((p / "f" / "zy" for p in core.application_folders()
+                                 if p / "f" / "zy" == self.source), None)
         self.automatic_source = True
         self.destination = None
         self.events = Queue()
@@ -123,6 +119,8 @@ class FontExporter:
         self.tree.configure(yscrollcommand=bar.set)
         self.tree.bind("<<TreeviewSelect>>", lambda _: self.update_controls())
         self.tree.bind("<Control-a>", self.select_all)
+        if sys.platform == "darwin":
+            self.tree.bind("<Command-a>", self.select_all)
 
         actions = ttk.Frame(pane)
         actions.grid(row=3, column=0, columnspan=4, sticky="ew", pady=(12, 6))
@@ -141,6 +139,8 @@ class FontExporter:
         self.search.trace_add("write", self.queue_filter)
         self.update_controls()
         root.protocol("WM_DELETE_WINDOW", self.close)
+        if sys.platform == "darwin":
+            root.createcommand("::tk::mac::Quit", self.close)
         root.after(40, self.poll)
         if self.source:
             root.after_idle(self.start_scan)
@@ -255,7 +255,10 @@ class FontExporter:
 
     def open_destination(self):
         try:
-            os.startfile(self.destination)
+            if sys.platform == "darwin":
+                subprocess.Popen(["/usr/bin/open", str(self.destination)])
+            else:
+                os.startfile(self.destination)
         except OSError as exc:
             messagebox.showerror("打开文件夹失败", str(exc), parent=self.root)
 
