@@ -1,6 +1,6 @@
-# Font Cache Export
+# 字由字体导出工具（HelloFont）
 
-在 Windows 或 macOS 上找出本机缓存里可以直接读取的 TrueType 字体，将选中的文件按原字节导出为 `.ttf`。
+Font Cache Export 可在 Windows 和 macOS 上从字由的本地缓存提取 TrueType 字体。选中要导出的字体后，工具会按字体名称批量保存为 `.ttf` 文件，并自动跳过内容相同的副本。
 
 ## 下载哪个文件
 
