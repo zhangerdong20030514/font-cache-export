@@ -2,6 +2,8 @@
 
 Font Cache Export 可在 Windows 和 macOS 上从字由的本地缓存提取 TrueType 字体。选中要导出的字体后，工具会按字体名称批量保存为 `.ttf` 文件，并自动跳过内容相同的副本。
 
+[项目主页与下载指南](https://zhangerdong20030514.github.io/font-cache-export/)
+
 ## 下载哪个文件
 
 从 [Releases 下载页](https://github.com/zhangerdong20030514/font-cache-export/releases/latest) 的 Assets 中选一份。四个包都内置运行环境。

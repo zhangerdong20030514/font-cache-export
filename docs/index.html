@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="index, follow">
+  <title>字由字体导出工具（HelloFont）下载与使用 | Font Cache Export</title>
+  <meta name="description" content="Font Cache Export 是一款适用于 Windows 和 macOS 的离线工具，可从字由（HelloFont）本地缓存识别 TrueType 字体，批量导出 TTF 并自动去重。查看下载版本、使用方法和 GitHub 源码。">
+  <link rel="canonical" href="https://zhangerdong20030514.github.io/font-cache-export/">
+  <link rel="sitemap" type="application/xml" href="./sitemap.xml">
+  <style>
+    :root { color-scheme: light dark; font-family: Inter, system-ui, "Microsoft YaHei UI", sans-serif; line-height: 1.7; color: #202b2a; background: #f6f6f1; }
+    * { box-sizing: border-box; }
+    body { max-width: 52rem; margin: 0 auto; padding: clamp(1.25rem, 5vw, 3rem); }
+    h1, h2 { line-height: 1.25; text-wrap: balance; }
+    h1 { font-size: clamp(2.2rem, 6vw, 3.7rem); margin: 0 0 1rem; }
+    h2 { font-size: 1.4rem; margin: 0 0 .65rem; }
+    header { margin: 2rem 0; }
+    p { margin: .55rem 0; }
+    a { color: #0c6554; text-underline-offset: .2em; }
+    a:focus-visible { outline: 3px solid #38799d; outline-offset: 4px; }
+    nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-top: 1.3rem; }
+    nav a:first-child { border-radius: .4rem; padding: .45rem 1rem; background: #165e50; color: #fff; text-decoration: none; }
+    section, footer { padding: 1.15rem 0; border-top: 1px solid #aebbb5; }
+    ol { padding-left: 1.6rem; margin: .4rem 0; }
+    li + li { margin-top: .4rem; }
+    code { font-family: "IBM Plex Mono", ui-monospace, monospace; }
+    @media (prefers-color-scheme: dark) {
+      :root { color: #e5ece8; background: #17201d; }
+      a { color: #9adacb; }
+      nav a:first-child { background: #9adacb; color: #142d26; }
+      section, footer { border-color: #46544e; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>字由字体导出工具</h1>
+      <p>Font Cache Export 可以从字由（HelloFont）的本地缓存中读出字体名称，将选中的 TrueType 字体保存为 <code>.ttf</code>。程序离线运行，支持多选、批量导出和内容去重。</p>
+      <nav aria-label="项目链接">
+        <a href="https://github.com/zhangerdong20030514/font-cache-export/releases/latest">下载桌面版</a>
+        <a href="https://github.com/zhangerdong20030514/font-cache-export">查看 GitHub 源码与 README</a>
+      </nav>
+    </header>
+    <section>
+      <h2>选哪个下载包？</h2>
+      <p>使用 Intel 或 AMD 的 64 位 Windows 选 <code>windows-x64.exe</code>，32 位 Windows 选 <code>windows-x86.exe</code>。</p>
+      <p>Mac 可在“关于本机”查看芯片。Apple M 系列选 <code>macOS-arm64.zip</code>，Intel 选 <code>macOS-x86_64.zip</code>。解压后可找到应用包。Mac 版的验证范围与签名情况见<a href="https://github.com/zhangerdong20030514/font-cache-export/releases/latest">版本说明</a>。</p>
+    </section>
+    <section>
+      <h2>如何导出字由缓存里的字体？</h2>
+      <ol>
+        <li>打开工具，等待扫描完成。列表为空时，可点“选择文件夹…”指定实际缓存位置。</li>
+        <li>按中文字体名搜索，选中所需项目，点“导出选中…”，再选一个存放副本的文件夹。</li>
+        <li>点“打开导出目录”查看 TTF。内容相同的副本会合并。同名而内容不同的字体会分别保存，后导出的文件会附加一段摘要。</li>
+      </ol>
+      <p>缓存文件即使没有扩展名，工具也可以检查文件头和内部名称表。能导出的内容取决于本机已有的可读字体数据。<a href="https://github.com/zhangerdong20030514/font-cache-export/blob/main/%E4%BD%BF%E7%94%A8%E4%B8%8E%E5%8E%9F%E7%90%86.md">阅读文件识别与去重原理</a></p>
+    </section>
+  </main>
+  <footer>项目代码采用 MIT 许可证。请在所获字体授权范围内使用。本项目为独立工具，与字由官方无隶属关系。</footer>
+</body>
+</html>

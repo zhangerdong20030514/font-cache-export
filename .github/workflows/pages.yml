@@ -1,0 +1,83 @@
+name: Publish project page
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/pages.yml'
+      - '.github/scripts/notify_indexnow.py'
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: project-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'zhangerdong20030514/font-cache-export' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      page_changed: ${{ steps.site.outputs.page_changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare public page and scoped IndexNow proof
+        id: site
+        env:
+          INDEXNOW_KEY: ${{ secrets.FONT_CACHE_PAGES_INDEXNOW_KEY }}
+          PREVIOUS: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          [[ "$INDEXNOW_KEY" =~ ^[a-f0-9]{32}$ ]]
+          mkdir -p "$RUNNER_TEMP/site"
+          cp -a docs/. "$RUNNER_TEMP/site/"
+          printf '%s' "$INDEXNOW_KEY" > "$RUNNER_TEMP/site/$INDEXNOW_KEY.txt"
+          changed=true
+          if [[ -n "$PREVIOUS" ]] && git cat-file -e "$PREVIOUS^{commit}" 2>/dev/null && git diff --quiet "$PREVIOUS" "$GITHUB_SHA" -- docs/index.html; then
+            changed=false
+          fi
+          echo "page_changed=$changed" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/site
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  indexnow:
+    needs: [build, publish]
+    if: needs.build.outputs.page_changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Notify Bing through IndexNow
+        env:
+          INDEXNOW_KEY: ${{ secrets.FONT_CACHE_PAGES_INDEXNOW_KEY }}
+          PAGE_URL: ${{ needs.publish.outputs.page_url }}
+        run: python3 .github/scripts/notify_indexnow.py
